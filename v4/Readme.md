@@ -1,4 +1,4 @@
-# AutoML Regression Benchmark — README
+# ModelArena — README
 
 A configuration‑driven regression benchmarking harness that trains, tunes, and compares **30+ scikit‑learn / XGBoost regressors** and **two ensemble families** across six preprocessing and tuning variants, then writes reproducible CSV reports.
 
