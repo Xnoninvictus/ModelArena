@@ -1,11 +1,3 @@
-# ============================================================
-# ML.py — v2.0  CONFIGURATION FILE
-# ============================================================
-# Place this file next to ML.py. All settings are read from here.
-# You can toggle every model family on/off, control data columns,
-# caching, cross‑validation, and the runtime‑estimation lever.
-# ============================================================
-
 # -------------------- DATA SECTION ---------------------------
 # Define your input file, target column, and the exact columns
 # you want the models to use. The script will NOT auto‑detect
@@ -21,17 +13,6 @@ data:
 # General behaviour: caching, train/test split, cross‑validation,
 # and the runtime‑estimation lever.
 run:
-  # ----- Caching -----
-  use_cache: false                    # true = load cached results from previous runs
-  cache_dir: 'model_cache'            # folder where cache files are stored
-
-  # ----- Runtime estimation (triage lever) -----
-  estimate_runtime: false             # true = ONLY estimate runtime, do NOT   # ---- New runtime estimation controls ----
-  exact_estimate: false             # true  = always do the full 10k probe (accurate but slower) # false = fast screening first, skip huge variants
-  probe_rows_fast: 200              # rows used for the quick screening probe
-  probe_rows_exact: 10000           # rows used for the accurate probe (only if under threshold)
-  skip_threshold_hours: 10.0        # variants estimated above this skip the accurate probe
-  probe_rows: 10000                # rows used for the quick timing probe
 
   # ----- Data splitting & evaluation -----
   test_size: 0.15                      # fraction of data held out as test set
