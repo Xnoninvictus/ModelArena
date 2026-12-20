@@ -1,0 +1,84 @@
+# ============================================================
+# ML.py — v2.0  CONFIGURATION FILE
+# ============================================================
+# Place this file next to ML.py. All settings are read from here.
+# You can toggle every model family on/off, control data columns,
+# caching, cross‑validation, and the runtime‑estimation lever.
+# ============================================================
+
+# -------------------- DATA SECTION ---------------------------
+# Define your input file, target column, and the exact columns
+# you want the models to use. The script will NOT auto‑detect
+# columns — it uses only what you list here.
+data:
+  file_path: ''          # Path to your CSV file
+  target_col: ''                  # Name of the target column
+  numeric_cols: ['']                       # Columns used in 'simple' variants
+  categorical_cols: []             # Columns used in '_with_categories' variants
+
+
+# -------------------- RUN SECTION ----------------------------
+# General behaviour: caching, train/test split, cross‑validation,
+# and the runtime‑estimation lever.
+run:
+  # ----- Caching -----
+  use_cache: true                     # true = load cached results from previous runs
+  cache_dir: 'model_cache'            # folder where cache files are stored
+
+  # ----- Runtime estimation (triage lever) -----
+  estimate_runtime: true              # true = ONLY estimate runtime, do NOT   # ---- New runtime estimation controls ----
+  exact_estimate: false             # true  = always do the full 10k probe (accurate but slower) # false = fast screening first, skip huge variants
+  probe_rows_fast: 200              # rows used for the quick screening probe
+  probe_rows_exact: 10000           # rows used for the accurate probe (only if under threshold)
+  skip_threshold_hours: 10.0        # variants estimated above this skip the accurate probe
+  probe_rows: 10000                # rows used for the quick timing probe
+
+  # ----- Data splitting & evaluation -----
+  test_size: 0.15                      # fraction of data held out as test set
+  random_state: 22                     # seed for reproducible splits
+  cv_folds: 5                          # number of cross‑validation folds
+  scoring: 'r2'                        # metric used for GridSearchCV and cross_val_score
+
+
+  n_jobs: -1
+  parallel_efficiency: 0.75
+
+# -------------------- MODELS SECTION -------------------------
+# Set each model family to true to run it, false to skip it.
+# The script will automatically skip variants that require
+# categorical columns if you haven't defined any.
+models:
+  # --- Plain (non‑ensemble) families ---
+  knn: true
+  linear: true
+  ridge: true
+  rf: true
+  svr: true
+  gbr: true
+  dt: true
+  xgb: true
+  ada: true
+  histgb: true
+  en: true
+  mlp: true
+  et: true
+  lasso: true
+  huber: true
+  bagging: true
+  gpr: false
+  sgd: true
+  kr: true
+  br: true
+  ts: true
+  ransac: true
+  omp: true
+  ard: true
+  qr: true
+  par: true
+  radiusnn: true
+  pls: true
+  xgbrf: true
+
+  # --- Ensemble families (VotingRegressor & StackingRegressor) ---
+  voting: true
+  stacking: true
