@@ -1,0 +1,5 @@
+Index,Model,R2_Score
+1,KNN 1: Simple KNN (x),0.9630712125695898
+2,KNN 3: KNN + GridSearchCV (x),0.9693112989757319
+3,"KNN 5: KNN + PolynomialFeatures + GridSearchCV (x, x², x³)",0.9652135570590418
+4,Linear 1: Simple LinearRegression (x),0.9025073184839251

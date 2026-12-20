@@ -1,0 +1,70 @@
+# -------------------- DATA SECTION ---------------------------
+# Define your input file, target column, and the exact columns
+# you want the models to use. The script will NOT auto‑detect
+# columns — it uses only what you list here.
+data:
+  file_path: 'Data/dp_cleaned.csv'          # Path to your CSV file
+  target_col: 'price'                  # Name of the target column
+  numeric_cols:     
+    - 'carat'
+    - 'depth'
+    - 'table'
+    - 'cut_ord'
+    - 'color_ord'
+    - 'clarity_ord'
+    - 'volume'
+    - 'length_width_ratio'
+    - 'depth_ratio'
+  categorical_cols: []             # Columns used in '_with_categories' variants
+
+
+# -------------------- RUN SECTION ----------------------------
+
+run:
+
+# ----- Data splitting & evaluation -----
+  test_size: 0.15                      # fraction of data held out as test set
+  random_state: 22                     # seed for reproducible splits
+  cv_folds: 5                          # number of cross‑validation folds
+  scoring: 'r2'                        # metric used for GridSearchCV and cross_val_score
+
+# -------------------- MODELS SECTION -------------------------
+# Set each model family to true to run it, false to skip it.
+# The script will automatically skip variants that require
+# categorical columns if you haven't defined any.
+# Time Taken Scale: 1= Fast 2=medium 3=long 4=super long
+models:
+  # --- Plain (non‑ensemble) families ---
+  knn: true  #1
+  linear: True #1
+  ridge: false  #1
+  rf: false #1
+  svr: false  #1
+  gbr: false  #1
+  dt: false #1
+  xgb: false  #1
+  ada: false  #1
+  histgb: false #1
+  en: false #2
+  mlp: false  #2
+  et: false  #4
+  lasso: false #1
+  huber: false  #1
+  bagging: false #3
+  gpr: false #4
+  sgd: false #1
+  kr: false  #1
+  br: false  #1
+  ts: false  #2
+  ransac: false  #2
+  omp: false #1
+  ard: false #1
+  qr: false  #1
+  par: false #1
+  radiusnn: false  #1
+  pls: false #1
+  xgbrf: false #1
+
+  # --- Ensemble families (VotingRegressor & StackingRegressor) ---
+  voting: false  #2
+  stacking: false  #4

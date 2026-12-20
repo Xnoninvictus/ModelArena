@@ -1,0 +1,22 @@
+generated_at: '2026-12-20T18:52:53'
+target_col: price
+numeric_cols:
+- carat
+- depth
+- table
+- cut_ord
+- color_ord
+- clarity_ord
+- volume
+- length_width_ratio
+- depth_ratio
+categorical_cols: []
+file_path: Data/dp_cleaned.csv
+run:
+  test_size: 0.15
+  random_state: 22
+  cv_folds: 5
+  scoring: r2
+models_enabled:
+- knn
+- linear
