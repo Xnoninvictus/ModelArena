@@ -1,0 +1,34 @@
+2026-12-20 19:12:54,741 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,757 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,782 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,816 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,834 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,864 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:12:54,891 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:13:08,189 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:13:08,223 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:13:11,862 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:13:11,883 - WARNING - C:\Users\XnonInvictus\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\_core\numeric.py:476: RuntimeWarning: invalid value encountered in cast
+  multiarray.copyto(res, fill_value, casting='unsafe')
+
+2026-12-20 19:13:12,401 - ERROR - Model run_pls_gridsearch_simple failed: `n_components` upper bound is 2. Got 3 instead. Reduce `n_components`.
