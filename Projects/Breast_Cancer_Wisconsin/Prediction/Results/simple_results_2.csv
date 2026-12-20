@@ -1,0 +1,16 @@
+Index,Model,R2_Score
+1,GBR 1: Simple GradientBoosting (x),0.6621408999125649
+2,GBR 3: GradientBoosting + GridSearchCV (x),0.6657289215356184
+3,"GBR 5: GradientBoosting + PolynomialFeatures + GridSearchCV (x, x², x³)",0.680878682505201
+4,DT 1: Simple DecisionTree (x),0.6163629952423579
+5,DT 3: DecisionTree + GridSearchCV (x),0.6682445487625475
+6,"DT 5: DecisionTree + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6828159299533388
+7,XGB 1: Simple XGBoost (x),0.6647932529449463
+8,XGB 3: XGBoost + GridSearchCV (x),0.6582022309303284
+9,"XGB 5: XGBoost + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6745351552963257
+10,ADA 1: Simple AdaBoost (x),0.6491203542822217
+11,ADA 3: AdaBoost + GridSearchCV (x),0.6491203542822217
+12,"ADA 5: AdaBoost + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6061645671992449
+13,HistGB 1: Simple HistGradientBoosting (x),0.630245839696991
+14,HistGB 3: HistGradientBoosting + GridSearchCV (x),0.6379613808407705
+15,"HistGB 5: HistGradientBoosting + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6679892313669913

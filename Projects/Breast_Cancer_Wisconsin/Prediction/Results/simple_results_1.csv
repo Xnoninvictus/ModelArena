@@ -1,0 +1,10 @@
+Index,Model,R2_Score
+1,Ridge 1: Simple Ridge (x),0.5753440126332277
+2,Ridge 3: Ridge + GridSearchCV (x),0.5753440126332277
+3,"Ridge 5: Ridge + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6257608386856932
+4,RF 1: Simple RandomForest (x),0.6751182504280444
+5,RF 3: RandomForest + GridSearchCV (x),0.656411714645671
+6,"RF 5: RandomForest + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6772721944453157
+7,SVR 1: Simple SVR (x),0.570897588884184
+8,SVR 3: SVR + GridSearchCV (x),0.5937733684957573
+9,"SVR 5: SVR + PolynomialFeatures + GridSearchCV (x, x², x³)",0.6002329284894288

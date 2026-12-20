@@ -1,0 +1,18 @@
+generated_at: '2026-12-20T19:42:23'
+target_col: Class
+numeric_cols:
+- Mitoses
+- Clump Thickness
+categorical_cols: []
+file_path: Data.csv
+run:
+  test_size: 0.15
+  random_state: 22
+  cv_folds: 5
+  scoring: r2
+models_enabled:
+- ada
+- dt
+- gbr
+- histgb
+- xgb
