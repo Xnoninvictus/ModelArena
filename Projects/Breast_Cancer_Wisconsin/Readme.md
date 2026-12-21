@@ -1,14 +1,6 @@
-# 🩺 Breast_Cancer_Wisconsin
-
-> **ModelArena** — a reproducible regression benchmark for breast cancer diagnosis, pairing a minimal preprocessing step with the ModelArena AutoML harness.
-
-A two‑stage pipeline that (1) strips missing‑value rows from the raw Wisconsin breast‑cancer data, then (2) feeds the cleaned CSV to **ModelArena** (`ML_v6.py`), which sweeps every enabled model family through its variants and writes reproducible artifacts into `Results/`.
+# Breast_Cancer_Wisconsin
 
 > **⚠️ Scope note — read this first.** The benchmark deliberately uses only two of the nine Wisconsin features. `Mitoses` and `Clump Thickness` are two of the weaker individual predictors. Adding the other seven (`Uniformity of Cell Size`, `Uniformity of Cell Shape`, `Marginal Adhesion`, `Single Epithelial Cell Size`, `Bare Nuclei`, `Bland Chromatin`, `Normal Nucleoli`) would likely lift every family's R² into the 0.85–0.95 range. This project's scope is intentionally narrow — the goal is to test algorithmic differences, not to maximize accuracy. See [Purpose](#purpose) and [Known Limitations](#notes--known-limitations) for details.
-
-> **Note:** this README covers **this project's two stages** — the preprocessing script and how to read the results it feeds into ModelArena. **ModelArena itself (`ML_v6.py`) is documented separately** in its own README — registry, variant system, ensemble system, `config.yaml` reference, adding models, and code walkthrough all live there. This document only touches `ML_v6.py` where this project's pipeline directly interacts with it.
-
----
 
 ## Table of Contents
 
