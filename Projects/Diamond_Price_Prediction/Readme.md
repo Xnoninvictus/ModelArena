@@ -1,8 +1,9 @@
-# 💎 Diamond_Price_Prediction
+# Diamond_Price_Prediction
 
-> **ModelArena** — a reproducible regression benchmark for diamond pricing, pairing an automated preprocessing script with a configuration‑driven AutoML harness.
 
-A two‑stage pipeline that (1) cleans, encodes, engineers, and scales a diamond pricing dataset, then (2) sweeps **30+ scikit‑learn / XGBoost regressors and 2 ensembles** through 6 preprocessing × tuning variants, scoring each configuration with `R²` and writing reproducible artifacts into `Results/`.
+A two‑stage pipeline that (1) cleans, encodes, engineers, and scales a diamond pricing dataset, then (2) feeds the cleaned CSV to **ModelArena** (`ML_v6.py`), which sweeps every enabled model family through its variants and writes reproducible artifacts into `Results/`.
+
+> **Note:** this README covers **this project's two stages** — the preprocessing script and how to read the results it feeds into ModelArena. **ModelArena itself (`ML_v6.py`) is documented separately** in its own README — registry, variant system, ensemble system, `config.yaml` reference, adding models, and code walkthrough all live there. This document only touches `ML_v6.py` where this project's pipeline directly interacts with it.
 
 ---
 
@@ -14,9 +15,8 @@ A two‑stage pipeline that (1) cleans, encodes, engineers, and scales a diamond
 4. [Preprocessing Walkthrough](#preprocessing-walkthrough)
 5. [How to Interpret the Results and Scoring](#how-to-interpret-the-results-and-scoring)
 6. [Quick Start](#quick-start)
-7. [Configuring `ML_v6.py`](#configuring-ml_v6py)
-8. [Troubleshooting](#troubleshooting)
-9. [Notes & Known Limitations](#notes--known-limitations)
+7. [Troubleshooting](#troubleshooting)
+8. [Notes & Known Limitations](#notes--known-limitations)
 
 ---
 
@@ -27,7 +27,9 @@ Diamond pricing is a classic **nonlinear tabular regression** problem: carat wei
 This project is built as a **side‑by‑side benchmark** to make that gap measurable and explorable:
 
 1. **`Data/Preprocessing.py`** does the cleaning and feature engineering up front — ordinal‑encoding the three grade columns, removing physically impossible rows (zero dimensions, absurd depth/table), engineering `volume` and dimensional ratios, and dropping redundant dimensions via VIF. It writes `Data/dp_cleaned.csv` **and** prints a ready‑to‑paste `config.yaml` block for the next stage.
-2. **`Prediction/ML_v6.py`** consumes that cleaned CSV and sweeps every enabled family through six variants (`simple`, `with_categories`, `gridsearch_simple`, `gridsearch_with_categories`, `polynomial_gridsearch`, `all_features_gridsearch`), writing three lockstep versioned files into `Prediction/Results/`: a summary CSV, a verbose per‑sample CSV, and a `metadata.yaml`.
+2. **`Prediction/ML_v6.py`** (ModelArena) consumes that cleaned CSV and sweeps every enabled family through its variants, writing three lockstep versioned files into `Prediction/Results/`: a summary CSV, a verbose per‑sample CSV, and a `metadata.yaml`.
+
+**Scope of this project's benchmark:** the run captured in `Results/` enabled **only `knn` and `linear`** — the other 28 single‑model families and 2 ensembles in ModelArena's registry were left **off**. That is deliberate: this project's first pass is a fast two‑family sanity check to establish the nonlinear‑vs‑linear gap before committing compute to the slower families. To enable more families, see ModelArena's README (the `models:` toggles in `config.yaml`).
 
 The intended use case is **model exploration and shortlisting** — find which algorithm + preprocessing combo wins on this dataset before committing to a deeper, hand‑tuned study.
 
@@ -43,15 +45,10 @@ The intended use case is **model exploration and shortlisting** — find which a
 - **Optional standard scaling** (default on; toggle via `SCALE_NUMERICS`).
 - **Config suggestion** — prints a ready‑to‑paste `numeric_cols` / `categorical_cols` block for `ML_v6.py`.
 
-**Benchmarking (`Prediction/ML_v6.py`)**
-- **30 single‑model families** (`MODEL_REGISTRY`) + **2 ensemble families** (`ENSEMBLE_REGISTRY`) — linear, kernel, tree, boosted, nearest‑neighbor, Bayesian, neural‑net, and Gaussian‑process methods.
-- **6 variants per family** — plain scaling, one‑hot categoricals, GridSearch with and without categoricals, degree‑3 polynomial + GridSearch, and all‑features GridSearch.
-- **GridSearch wrapper** with `error_score='raise'` and `verbose=1`, so failures are reported instead of silently masked.
-- **Graceful failure** — any model that raises during fit is captured, logged to `log.txt`, and recorded as a `(failed)` row instead of aborting the run.
-- **Lockstep versioning** — all three output files share a single version number (`_1`, `_2`, …). No file is ever overwritten.
-- **Metadata output** — `metadata.yaml` documents what was tested against what: target column, feature lists, run settings, input CSV path, enabled families.
-- **Dedicated output directory** — everything lands in `Results/` next to `ML_v6.py`, regardless of the cwd you launch from.
-- **Per‑model toggles** in `config.yaml` so you can curate a subset of families without editing Python.
+**Benchmarking (`Prediction/ML_v6.py`, documented elsewhere)**
+- ModelArena — see its own README for the registry (30+ families, 2 ensembles), the variant system (6 variants per family), the GridSearch wrapper, graceful failure handling, lockstep versioning, and `config.yaml` reference.
+- **What this project used:** `knn` and `linear` families, enabled via `config.yaml`'s `models:` block. Everything else (`ridge`, `rf`, `svr`, `gbr`, `dt`, `xgb`, `ada`, `histgb`, `en`, `mlp`, `et`, `lasso`, `huber`, `bagging`, `gpr`, `sgd`, `kr`, `br`, `ts`, `ransac`, `omp`, `ard`, `qr`, `par`, `radiusnn`, `pls`, `xgbrf`, `voting`, `stacking`) was left **off** for this run.
+- **Lockstep output** — all three output files share a single version number (`_1`, `_2`, …). No file is ever overwritten. This behavior is ModelArena's, not this project's; see its README.
 
 ---
 
@@ -65,8 +62,8 @@ Diamond_Price_Prediction/
 │   ├── Preprocessing.py               # cleaning + encoding + feature engineering
 │   └── dp_cleaned.csv                 # output of Preprocessing.py (input of ML_v6.py)
 └── Prediction/
-    ├── ML_v6.py                       # main benchmark harness
-    ├── config.yaml                    # data / run / models settings
+    ├── ML_v6.py                       # ModelArena harness (documented separately)
+    ├── config.yaml                    # this project's run settings
     ├── log.txt                        # auto-created, append-only run log
     └── Results/                       # auto-created output directory
         ├── metadata.yaml
@@ -111,7 +108,7 @@ After encoding, the originals are dropped and the following columns exist:
 cut_ord, color_ord, clarity_ord
 ```
 
-**Trade‑off:** ordinal encoding assumes a linear scale in the grade. For a ranking like color, `D` is not linearly "7/7 as good" as `J` is bad — a one‑hot encoder (available in `ML_v6.py`'s `with_categories` variant) captures that nuance better but blows up dimensionality. The preprocessing script chooses the compact representation; if you want to test the alternative, restore the original columns and list them under `categorical_cols` in `config.yaml`.
+**Trade‑off:** ordinal encoding assumes a linear scale in the grade. For a ranking like color, `D` is not linearly "7/7 as good" as `J` is bad — a one‑hot encoder (available via ModelArena's `with_categories` variant) captures that nuance better but blows up dimensionality. The preprocessing script chooses the compact representation; if you want to test the alternative, restore the original columns and list them under `categorical_cols` in `config.yaml`.
 
 ### Step 2 — Outlier handling
 
@@ -159,7 +156,7 @@ When `SCALE_NUMERICS = True` (default), every numeric column **except** the targ
 - Is *not* required by tree‑based models — they are scale‑invariant — but is harmless.
 - Leaves the ordinal encodings untouched so their integer semantics (`Fair = 1`, `Ideal = 5`) remain intact and interpretable.
 
-`ML_v6.py` **also** has its own `StandardScaler` in every pipeline, so scaling in preprocessing is redundant if you run `ML_v6.py` as‑is. It exists in the preprocessing script for downstream consumers (e.g. a notebook or a different model) that don't re‑scale.
+ModelArena **also** puts a `StandardScaler` in every pipeline, so scaling in preprocessing is redundant if you run `ML_v6.py` as‑is. It exists in the preprocessing script for downstream consumers (e.g. a notebook or a different model) that don't re‑scale.
 
 ### Step 6 — Output and config suggestion
 
@@ -191,6 +188,19 @@ Every run produces three lockstep files in `Prediction/Results/`. They answer th
 | `verbose_results.csv` | test sample | "What did each model actually predict?" |
 | `metadata.yaml` | run | "What was tested against what?" |
 
+### What R² actually means (in plain language)
+
+`R²` (the coefficient of determination) is a number between `−∞` and `1.0`. Here's what it means in human terms:
+
+- **`R² = 1.0`** — the model predicts every diamond's price **perfectly**. Impossible in practice.
+- **`R² = 0.0`** — the model is **no better than always predicting the average diamond price**. Every actual price's distance from the mean is unexplained.
+- **`R² < 0.0`** — **worse than always guessing the mean**. A model with a negative R² has actively hurt itself — usually a sign of overfitting, a broken feature, or a bad hyperparameter.
+- **`R² = 0.96`** — the model accounts for **96 % of the variance in diamond prices**. Concretely: take two diamonds whose actual prices differ. The model's *predictions* for those two diamonds differ in a way that tracks the true difference 96 % of the time. The remaining **4 %** is variation the model cannot see — unusual inclusions, brand premiums, market timing, off‑catalog cuts, seasonal pricing, seller reputation, and the residual noise of the data itself.
+
+**In dollar terms:** for a diamond that actually sold for $10,000, an R² of 0.96 typically means the model's prediction lands within a few hundred to a few thousand dollars — not because the model is off by 4 % in the arithmetic sense (that's not what R² measures), but because **96 % of the squared error across the whole test set is explained away** by the model. On the test set we ran, the average squared deviation between prediction and truth is **~4 %** of what you'd get from naively predicting the mean price for every diamond.
+
+**Practical read:** an R² of `0.96` is strong. It means you can **trust the model's ranking of diamonds by expected price** — if it says diamond A should cost more than diamond B, that ordering is almost certainly correct. It does **not** mean the model's price for a single stone is within 4 % of truth — individual residual can be larger or smaller. Use it as a screening and shortlisting tool, not as a replacement for a professional appraisal on the specific stones you care about.
+
 ### Reading `simple_results.csv`
 
 Three columns:
@@ -201,7 +211,7 @@ Three columns:
 | `Model` | `"<family display> <variant #>: <variant description>"` — e.g. `KNN 3: KNN + GridSearchCV (x)` |
 | `R2_Score` | Test‑set score under the configured `scoring` metric (default `r2`), or empty if the variant failed |
 
-**Sample from this project's first run** (with `scoring: 'r2'`, `test_size: 0.15`, `cv_folds: 5`):
+**Sample from this project's run** (only `knn` and `linear` were enabled — see [Purpose](#purpose); `scoring: 'r2'`, `test_size: 0.15`, `cv_folds: 5`):
 
 | # | Model | R² |
 |---|---|---|
@@ -210,12 +220,14 @@ Three columns:
 | 3 | `KNN 5: KNN + PolynomialFeatures + GridSearchCV (x, x², x³)` | **0.9652** |
 | 4 | `Linear 1: Simple LinearRegression (x)` | **0.9025** |
 
-**What this tells us:**
+**Why only 4 rows for 2 families?** Because `knn` produces variants 1, 3, and 5, while `linear` has `no_gridsearch: True` (LinearRegression has no hyperparameters to tune), so only variant 1 runs. **The other 28 families and 2 ensembles in ModelArena's registry were disabled in `config.yaml` for this run.** If you want to see them, flip their toggles to `true` — but be prepared for the slower families (`gpr`, `et`, `stacking`, `bagging`) to run for hours.
+
+**What the numbers tell us:**
 
 - **KNN is the best family here, and it beats Linear by ~7 R² points.** This is the classic diamond dataset signature — the price/feature relationship is heavily nonlinear. A straight line can't capture how price accelerates with carat weight above ~1 carat, or how a 1.5‑carat diamond outvalues a 1.4‑carat one by far more than 7 %.
-- **GridSearch helped KNN meaningfully** (0.9631 → 0.9693). Default `n_neighbors=5` is rarely optimal; the search found a better combination of `n_neighbors`, `weights`, and `p`.
-- **Polynomial features slightly hurt KNN** (0.9652 vs 0.9693 for plain GridSearch). Degree‑3 polynomials of physical dimensions are noisy with neighborhood‑based models — the extra features dilute the distance metric. Polynomial features are usually *more* useful for linear/kernel models, which is the opposite of what happened here — a reminder that "more features" is not always "better score."
-- **LinearRegression sits at 0.9025.** That's the ceiling of a linear hypothesis on these features. The pipeline does *not* try to beat it, and it does *not* need to — its role is to establish the linear baseline.
+- **KNN 3 (GridSearch) beats KNN 1 (Simple)** — 0.9693 vs 0.9631. Default `n_neighbors=5` is rarely optimal; the search found a better combination of `n_neighbors`, `weights`, and `p`. This is **~0.6 R² points of improvement for zero manual tuning** — the strongest argument for the GridSearch variant.
+- **KNN 5 (Polynomial + GridSearch) slightly *underperforms* KNN 3** — 0.9652 vs 0.9693. Degree‑3 polynomials of physical dimensions are noisy with neighborhood‑based models: the extra features dilute the distance metric KNN relies on. Polynomial features are more useful for linear/kernel models, not neighbor models — a reminder that "more features" is not always "better score."
+- **LinearRegression sits at 0.9025.** That's the ceiling of a linear hypothesis on these features. The pipeline does *not* try to beat it, and it does *not* need to — its role is to establish the **linear baseline** against which the nonlinear models are measured.
 
 **Rule of thumb for R²:**
 - `R² = 1.0` — perfect predictions.
@@ -262,11 +274,8 @@ run:
   cv_folds: 5
   scoring: r2
 models_enabled:
-- pls
-- radiusnn
-- stacking
-- voting
-- xgbrf
+- knn
+- linear
 ```
 
 **Why it matters:** when you have five `simple_results_*.csv` files and can't remember which was run with which features, `metadata_N.yaml` is the join key. Load it back:
@@ -274,7 +283,7 @@ models_enabled:
 ```python
 import yaml
 meta = yaml.safe_load(open("Prediction/Results/metadata_1.yaml"))
-print(meta["target_col"], meta["numeric_cols"], meta["run"])
+print(meta["target_col"], meta["numeric_cols"], meta["run"], meta["models_enabled"])
 ```
 
 Or correlate a results file with its input CSV:
@@ -285,9 +294,11 @@ version = 1
 meta   = yaml.safe_load(open(f"Prediction/Results/metadata_{version}.yaml"))
 simple = pd.read_csv(f"Prediction/Results/simple_results_{version}.csv")
 top    = simple.sort_values("R2_Score", ascending=False).head(3)
-print(f"Run {version} — input: {meta['file_path']}")
+print(f"Run {version} — input: {meta['file_path']} — families: {meta['models_enabled']}")
 print(top.to_string(index=False))
 ```
+
+> **Note the `models_enabled` list in this project's `metadata.yaml`:** it should read `['knn', 'linear']` — the two families we enabled. If you re‑run with more families toggled on, `models_enabled` will reflect whatever was actually enabled at the moment `_choose_version()` wrote the file.
 
 ### Lockstep versioning — why the three files always match
 
@@ -324,10 +335,11 @@ python Preprocessing.py
 
 ```bash
 cd ../Prediction
-# edit config.yaml: set data.file_path = '../Data/dp_cleaned.csv',
-#                   data.target_col = 'price',
-#                   paste the suggested numeric_cols,
-#                   set at least one models.<family>: true
+# edit config.yaml:
+#   - set data.file_path = '../Data/dp_cleaned.csv'
+#   - set data.target_col = 'price'
+#   - paste the numeric_cols list suggested by Preprocessing.py
+#   - enable at least knn and linear in models: (as this project's run did)
 python ML_v6.py
 # → writes Results/simple_results.csv, Results/verbose_results.csv, Results/metadata.yaml
 ```
@@ -339,41 +351,9 @@ python ML_v6.py
 python -c "import pandas as pd; print(pd.read_csv('Results/simple_results.csv').sort_values('R2_Score', ascending=False).head(10))"
 ```
 
-> **Tip:** start with the fast families (`knn`, `linear`, `ridge`, `rf`, `svr`, `gbr`, `dt`, `xgb`, `ada`, `histgb`, `lasso`, `huber`, `sgd`, `kr`, `br`, `omp`, `ard`, `qr`, `par`, `radiusnn`, `pls`, `xgbrf`) and only enable the medium/long ones once you have a shortlist. See the **Time Taken Scale** in `ML_v6.py`'s registry comments (`#1`–`#4`).
+> **Config specifics for `ML_v6.py`** — `file_path` resolution, `models:` toggles, `run:` settings, the Time Taken Scale, and the full registry of 30+ families — live in ModelArena's own README. This project's `config.yaml` only enables `knn` and `linear`; see the [Purpose](#purpose) for why.
 
----
-
-## Configuring `ML_v6.py`
-
-`Prediction/config.yaml` is the only file you edit to control the benchmark. Three sections:
-
-```yaml
-data:
-  file_path: '../Data/dp_cleaned.csv'
-  target_col: 'price'
-  numeric_cols: [carat, depth, table, volume, length_width_ratio, depth_ratio,
-                 cut_ord, color_ord, clarity_ord]
-  categorical_cols: []
-
-run:
-  test_size: 0.15
-  random_state: 22
-  cv_folds: 5
-  scoring: 'r2'
-
-models:
-  knn: true
-  linear: true
-  # ... all other families ...
-```
-
-**Three things that trip people up:**
-
-1. **`file_path` is resolved against the current working directory**, not the script directory. Run `ML_v6.py` from `Prediction/` with `../Data/dp_cleaned.csv`, or use an absolute path.
-2. **`numeric_cols` must be non‑empty**, or every model prints `Skipping … because numeric_cols is empty` and no CSV is produced.
-3. **At least one toggle in `models` must be `true`**, or `results` is empty and no output files are written.
-
-Config is read **once at import time** — editing it while the script is running has no effect. Re‑run.
+> **Tip:** if you want to expand the benchmark beyond this project's KNN + Linear baseline, start with the fast families (`ridge`, `rf`, `svr`, `gbr`, `dt`, `xgb`, `ada`, `histgb`, `lasso`, `huber`, `sgd`, `kr`, `br`, `omp`, `ard`, `qr`, `par`, `radiusnn`, `pls`, `xgbrf`) and only enable the medium/long ones (`en`, `mlp`, `ts`, `ransac`, `voting`, `bagging`, `et`, `gpr`, `stacking`) once you have a shortlist.
 
 ---
 
@@ -395,7 +375,7 @@ Config is read **once at import time** — editing it while the script is runnin
 |---|---|---|
 | `WARNING: … config.yaml not found — using built‑in defaults` | `config.yaml` not next to `ML_v6.py` | Place it there (the path is resolved relative to the script's directory, not cwd) |
 | Every model prints `Skipping … because numeric_cols is empty` | `data.numeric_cols` empty or still `['']` | Paste the suggested list from `Preprocessing.py`'s output |
-| All toggles false → no output file | Nothing enabled in `models` | Set at least one `models.<family>: true` |
+| All toggles false → no output file | Nothing enabled in `models` | Set at least one `models.<family>: true` — this project used `knn: true` and `linear: true` |
 | `KeyError: 'price'` | `target_col` not in CSV, or typo | Check the header row; column name is case‑sensitive |
 | `ValueError: could not convert string to float` | A column listed in `numeric_cols` is actually strings | Move it to `categorical_cols` or clean the column in `Preprocessing.py` |
 | `ValueError: n_splits=… cannot be greater than the number of members` | `cv_folds` too high for your row count | Lower `cv_folds` (e.g. `3`) or use more data |
@@ -411,18 +391,19 @@ Config is read **once at import time** — editing it while the script is runnin
 
 | Observation | Likely explanation |
 |---|---|
-| **Linear sits at R² ≈ 0.90, everything else is 0.96+** | Expected — diamond pricing is nonlinear. This is the point of the benchmark. |
+| **Linear sits at R² ≈ 0.90, KNN at 0.96+** | Expected — diamond pricing is nonlinear. This is the point of the benchmark. |
 | **Polynomial GridSearch performs *worse* than plain GridSearch** | Common for tree/neighbor models, where extra features dilute the metric. Try polynomial variants only for linear/kernel/SVM families. |
 | **CV_Score is much higher than test Score** | Overfitting — the model memorized training folds. Check `Best_Params` for an excessively deep tree or low `min_samples_split`. |
 | **CV_Score and test Score are nearly identical** | Healthy generalization — trust the CV estimate. |
 | **Two families produce identical scores to many decimal places** | Possible — some estimators reduce to each other (e.g. Ridge with `alpha=0` ≈ LinearRegression). Check `Best_Params` to confirm. |
 | **`with_categories` variants never appear** | `categorical_cols` is empty — the preprocessing script ordinal‑encoded all three categoricals, so this is expected. |
+| **Only 4 rows in `simple_results.csv`** | Only `knn` (3 variants) and `linear` (1 variant) were enabled in this project's run. Enable more families in `config.yaml` to populate the rest. |
 
 ---
 
 ## Notes & Known Limitations
 
-- **`log.txt` is written to cwd, not to `Results/`.** The three result files moved into `Results/` in v6; the log file did not. `logging.basicConfig(filename='log.txt', …)` resolves relative to the current working directory. If you want all artifacts co‑located, change `filename='log.txt'` to `filename=os.path.join(RESULTS_DIR, 'log.txt')` — the directory exists by the time `logging.basicConfig` runs.
+- **`log.txt` is written to cwd, not to `Results/`.** The three result files moved into `Results/` in v6 of ModelArena; the log file did not. `logging.basicConfig(filename='log.txt', …)` resolves relative to the current working directory. If you want all artifacts co‑located, change `filename='log.txt'` to `filename=os.path.join(RESULTS_DIR, 'log.txt')` — the directory exists by the time `logging.basicConfig` runs.
 - **Pre‑v6 outputs in cwd are invisible to `_choose_version()`.** Because it scans `Results/`, a pre‑existing `simple_results.csv` in the cwd does not count as "version 0 taken". The first v6 run writes `Results/simple_results.csv` and the old files are untouched and unshadowed.
 - **Version counter is independent of cwd.** If you want the v6 files to sit next to old files rather than under `Results/`, delete the `os.makedirs` line and the `os.path.join(RESULTS_DIR, …)` wrappers — but then the cwd scan is back.
 - **Feature labels in output are cosmetic.** `run_model_variant` / `run_ensemble_variant` use the placeholder `'Sample_size_scaled'` in the `Features` column, and `VARIANT_DESCRIPTION` hardcodes `(x, label, color, batch)` in model names. The *actual* features used are whatever you configured in `numeric_cols` / `categorical_cols`. Adjust those strings if you want readable reports — the diamond project would suggest `(carat, depth, table, volume, …)`.
@@ -431,6 +412,7 @@ Config is read **once at import time** — editing it while the script is runnin
 - **`error_score='raise'`** makes grid search fail fast instead of tolerating bad candidates. One bad combination can fail an entire variant.
 - **Determinism.** Splits and `random_state` are fixed, but `MLPRegressor`, `GaussianProcessRegressor`, and `SGDRegressor` can vary slightly due to floating‑point non‑associativity and BLAS threading. Set `OMP_NUM_THREADS=1` for strict reproducibility.
 - **Toggles only control standalone families.** The `voting` and `stacking` ensembles build `ridge`, `dt`, and `knn` sub‑models regardless of whether the standalone `ridge`/`dt`/`knn` toggles are on.
-- **Ordinal encoding assumes a linear grade scale.** The preprocessing script chooses this for compactness; `ML_v6.py`'s `with_categories` variants offer the one‑hot alternative if you restore the original categorical columns and list them under `categorical_cols`.
+- **Ordinal encoding assumes a linear grade scale.** The preprocessing script chooses this for compactness; ModelArena's `with_categories` variants offer the one‑hot alternative if you restore the original categorical columns and list them under `categorical_cols`.
 - **`all_features_gridsearch` vs `gridsearch_with_categories`** differ only in the *reported* feature list — same pipeline, same grid. Relevant only if you add identity/batch columns later.
+- **Scope of this benchmark is deliberately narrow.** Only `knn` and `linear` were run. The 28 other single‑model families and both ensembles in ModelArena's registry are available but disabled — see [Purpose](#purpose) for the reasoning, and ModelArena's README for how to enable them.
 
