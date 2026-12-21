@@ -1,6 +1,6 @@
 # ModelArena — README
 
-A configuration‑driven regression benchmarking harness that trains, tunes, and compares **30+ scikit‑learn / XGBoost regressors** and **two ensemble families** across six preprocessing and tuning variants, then writes reproducible CSV reports.
+A configuration‑driven regression benchmarking harness that trains, tunes, and compares **30+ scikit‑learn / XGBoost regressors** and **two ensemble families** across six preprocessing and tuning variants, then writes reproducible CSV reports and a metadata document into a dedicated `Results/` directory.
 
 ---
 
@@ -31,7 +31,7 @@ The script is a **side‑by‑side benchmark tool** for tabular regression. Give
 
 1. Sweep every enabled model family through **six variants** (plain, categorical encoding, GridSearch, GridSearch + categorical, polynomial GridSearch, all‑features GridSearch).
 2. Score each configuration with `cross_val_score` and a held‑out test split (default `r2`).
-3. Persist two CSVs — a compact summary and a verbose per‑prediction file — plus a rotating `log.txt` for any failure diagnostics.
+3. Persist three outputs into a `Results/` subdirectory — a compact summary CSV, a verbose per‑prediction CSV, and a `metadata.yaml` documenting the experiment — plus a rotating `log.txt` for any failure diagnostics.
 
 The intended use case is **model exploration and shortlisting**: rapidly find which algorithm + preprocessing combo performs best on your dataset before committing to a deeper, hand‑tuned study.
 
@@ -44,7 +44,9 @@ The intended use case is **model exploration and shortlisting**: rapidly find wh
 - **6 variants per family** (see [The Variant System](#the-variant-system)), including optional one‑hot encoding of categoricals and degree‑3 polynomial expansion.
 - **Grid‑search wrapper** that defaults `error_score='raise'` and `verbose=1`, so failures during a failing fold are reported instead of silently masked.
 - **Graceful failure** — any model that raises during fit is captured, logged to `log.txt`, and recorded as a `(failed)` row with a NaN score instead of aborting the run.
-- **Result versioning** — CSV output files are never overwritten; `_1`, `_2`, … suffixes are appended automatically.
+- **Lockstep result versioning** — all three output files share a single version number; `_1`, `_2`, … suffixes are appended automatically across the trio. No file is ever overwritten.
+- **Metadata output** — `metadata.yaml` documents what was tested against what: target column, feature lists, run settings, input CSV path, and enabled model families.
+- **Dedicated output directory** — the three result files land in `Results/` next to `ML_v6.py` (created automatically at import time).
 - **Warning suppression** for `ConvergenceWarning`, `FitFailedWarning`, and `UserWarning` to keep the console readable during large sweeps (warnings are still written to `log.txt` via `logging.captureWarnings(True)`).
 - **Per‑model toggles** and a *Time Taken Scale* rating (1–4) in `config.yaml` so you can curate a subset of families without editing Python.
 - **Deterministic splits** via a single `random_state`.
@@ -55,12 +57,16 @@ The intended use case is **model exploration and shortlisting**: rapidly find wh
 
 ```
 .
-├── ML_v4.py          # Main script
-├── config.yaml       # User configuration (data, run, model toggles)
-├── log.txt           # Auto-created, append-only run log
-├── simple_results.csv
-└── verbose_results.csv
+├── ML_v6.py              # Main script
+├── config.yaml           # User configuration (data, run, model toggles)
+├── log.txt               # Auto-created, append-only run log (in cwd — see note)
+└── Results/              # Auto-created output directory
+    ├── simple_results.csv
+    ├── verbose_results.csv
+    └── metadata.yaml
 ```
+
+> **Note on `log.txt`:** the log file is written **relative to the current working directory**, not into `Results/`. This is the one output that is not moved into the subdirectory. If you want the log next to the three result files, change `filename='log.txt'` to `filename=os.path.join(RESULTS_DIR, 'log.txt')` in `logging.basicConfig(...)`.
 
 ---
 
@@ -72,7 +78,7 @@ The intended use case is **model exploration and shortlisting**: rapidly find wh
 | `numpy` | ≥ 1.23 | Numeric ops (implied) |
 | `scikit-learn` | ≥ 1.2 | All base estimators, pipelines, GridSearchCV |
 | `xgboost` | ≥ 1.7 | `XGBRegressor`, `XGBRFRegressor` |
-| `pyyaml` | ≥ 6.0 | `config.yaml` parsing |
+| `pyyaml` | ≥ 6.0 | `config.yaml` parsing + `metadata.yaml` writing |
 
 Install with:
 
@@ -90,7 +96,7 @@ cd <your-repo>
 pip install -r requirements.txt
 ```
 
-No build step is required; `ML_v4.py` is a single self‑contained module.
+No build step is required; `ML_v6.py` is a single self‑contained module.
 
 ---
 
@@ -101,10 +107,10 @@ No build step is required; `ML_v4.py` is a single self‑contained module.
 3. **Run**:
 
    ```bash
-   python ML_v4.py
+   python ML_v6.py
    ```
 
-4. **Inspect** `simple_results.csv` (ranked overview) and `verbose_results.csv` (per‑sample predictions for top models).
+4. **Inspect** `Results/simple_results.csv` (ranked overview), `Results/verbose_results.csv` (per‑sample predictions for top models), and `Results/metadata.yaml` (what was tested against what).
 
 > **Tip:** Start with the fast families (`knn`, `linear`, `ridge`, `rf`, `svr`, `gbr`, `dt`, `xgb`, `ada`, `histgb`, `lasso`, `huber`, `sgd`, `kr`, `br`, `omp`, `ard`, `qr`, `par`, `radiusnn`, `pls`, `xgbrf`) and only enable the medium/long ones once you have a shortlist.
 
@@ -116,7 +122,7 @@ This is the **only file you need to edit** to control what the script does. It h
 
 ### Where the file lives
 
-Place `config.yaml` **in the same directory as `ML_v4.py`**. The script resolves the path relative to its own location:
+Place `config.yaml` **in the same directory as `ML_v6.py`**. The script resolves the path relative to its own location:
 
 ```python
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.yaml')
@@ -154,7 +160,7 @@ This section tells the script which CSV to read, which column is the target, and
 
 #### `file_path`
 
-Path to the input CSV. Relative paths are resolved against the **current working directory** (not the script directory), so use an absolute path if in doubt.
+Path to the input CSV. Relative paths are resolved against the **current working directory** (not the script directory), so use an absolute path if in doubt. (The *output* files, in contrast, always land in `Results/`, which is anchored to the script directory.)
 
 ```yaml
 # relative (works if you `cd` into the project dir)
@@ -164,7 +170,7 @@ file_path: 'data/housing.csv'
 file_path: '/home/me/projects/housing/data/housing.csv'
 ```
 
-**What changing it does:** nothing else in the script depends on the filename — you can point at different datasets between runs and results are written to the same `simple_results.csv` (versioned, so they won't collide, but they won't be tagged by dataset either).
+**What changing it does:** nothing else in the script depends on the filename — you can point at different datasets between runs and results are written to `Results/simple_results.csv` (versioned, so they won't collide, but they won't be tagged by dataset either — check `Results/metadata.yaml`'s `file_path` key to correlate a results file with its input CSV).
 
 #### `target_col`
 
@@ -189,6 +195,7 @@ numeric_cols:
 ```
 
 **What changing it does:**
+
 - **Adding a column** includes it as a feature in every numeric variant (1, 3, 5) and in categorical variants (2, 4, 6) too, but there it's scaled alongside the one‑hot block.
 - **Removing a column** drops it from all variants.
 - **Leaving the list empty** (or the default `['']`) causes every model to print `Skipping … because numeric_cols is empty` and **no models run**. This is the most common first‑run mistake.
@@ -205,6 +212,7 @@ categorical_cols:
 ```
 
 **What changing it does:**
+
 - **Adding categories** enables variants 2, 4, 6. Before adding any categoricals, those variants are automatically skipped (`Skipping … because categorical_cols is empty`).
 - **Leaving it empty** is fine if you don't have categoricals — the numeric variants (1, 3, 5) still run.
 - `handle_unknown='ignore'` means **categories that appear only in the test set are not encoded** (they map to all zeros). This avoids crashes but silently reduces signal; if your data has many rare categories, consider grouping them yourself before running.
@@ -225,7 +233,7 @@ With this config, **all six variants run for every enabled family**: plain scali
 
 ### Section 2 — `run`: how to split and score
 
-This section controls the evaluation protocol. **These values are read once at import time and applied uniformly to every model variant**, so changing them changes every row in the output CSVs.
+This section controls the evaluation protocol. **These values are read once at import time and applied uniformly to every model variant**, so changing them changes every row in the output CSVs and every key in `metadata.yaml`'s `run` block.
 
 #### `test_size`
 
@@ -236,6 +244,7 @@ test_size: 0.15   # 15% test, 85% train
 ```
 
 **What changing it does:**
+
 - **Smaller (e.g. `0.10`)** → more training data, less reliable test estimate. Good for small datasets where you can't afford to lose rows.
 - **Larger (e.g. `0.30`)** → more reliable test estimate, but models train on less data and may underperform.
 - **`0.15`–`0.20`** is a sensible default for most tabular regression.
@@ -262,6 +271,7 @@ cv_folds: 5
 ```
 
 **What changing it does:**
+
 - **Higher (e.g. `10`)** → lower‑variance CV estimate, but ~2× the compute.
 - **Lower (e.g. `3`)** → faster, noisier. Fine for quick screening.
 - **Too high for small data** (e.g. `cv_folds=10` with 15 rows) → some folds may not contain enough samples for certain models (notably `RadiusNeighborsRegressor`, `PLSRegression` with `n_components > min_fold_size`), and those variants get marked `(failed)` with the reason in `log.txt`.
@@ -369,6 +379,7 @@ Each toggle has a comment like `#1`, `#2`, `#3`, `#4`. This is a **rough, datase
 
 **Cost is dominated by the grid variants (3, 4, 5, 6)**: each grid variant multiplies the per‑fit time by the size of the parameter grid × `cv_folds`. A family with a 60‑point grid at `cv_folds=5` is 300 fits *per grid variant*, and there are 4 grid variants per family.
 
+---
 
 ## The Variant System
 
@@ -463,7 +474,16 @@ final_estimator__meta__<param>         # stacking only
 
 ## Output Files
 
-### `simple_results.csv`
+**All three result files live in `Results/`** — a subdirectory created next to `ML_v6.py` at import time:
+
+```python
+RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Results')
+os.makedirs(RESULTS_DIR, exist_ok=True)
+```
+
+Every output path is resolved inside `RESULTS_DIR`, so results always land next to the script regardless of what `cwd` you launched from.
+
+### `Results/simple_results.csv`
 
 One row per (family, variant) pair.
 
@@ -473,7 +493,7 @@ One row per (family, variant) pair.
 | `Model` | e.g. `RF 3: RandomForest + GridSearchCV (x)` |
 | `R2_Score` | Test‑set score, or empty if the variant failed |
 
-### `verbose_results.csv`
+### `Results/verbose_results.csv`
 
 One row **per test sample** for the successful variants; failed variants contribute a single row with `Prediction = Actual = None`.
 
@@ -485,11 +505,94 @@ One row **per test sample** for the successful variants; failed variants contrib
 | `CV_Score` | Mean cross‑validation score (either `grid_search.best_score_` or mean of `cross_val_score`) |
 | `Prediction`, `Actual` | Per‑sample prediction and ground truth |
 
-Both filenames get a `_1`, `_2`, … suffix if a file already exists — **results are never overwritten**.
+### `Results/metadata.yaml`
+
+A YAML file documenting **what was tested against what** for this run. Schema:
+
+| Key | Meaning |
+|---|---|
+| `generated_at` | ISO‑8601 timestamp of the run (seconds precision) |
+| `target_col` | The column predicted *for* |
+| `numeric_cols` | Numeric features predictions were derived *from* |
+| `categorical_cols` | Categorical features predictions were derived *from* |
+| `file_path` | The CSV that was read |
+| `run` | `test_size`, `random_state`, `cv_folds`, `scoring` |
+| `models_enabled` | Sorted list of family keys with `toggle = true` |
+
+Example:
+
+```yaml
+generated_at: '2025-01-15T14:32:08'
+target_col: price
+numeric_cols:
+- size_sqft
+- num_rooms
+- num_bathrooms
+- age_years
+categorical_cols:
+- neighborhood
+file_path: dp_cleaned.csv
+run:
+  test_size: 0.15
+  random_state: 22
+  cv_folds: 5
+  scoring: r2
+models_enabled:
+- pls
+- radiusnn
+- stacking
+- voting
+- xgbrf
+```
+
+Load it back:
+
+```python
+import yaml
+meta = yaml.safe_load(open("Results/metadata_2.yaml"))
+print(meta["target_col"], meta["numeric_cols"])
+```
+
+Or join a metadata file to its matching results file:
+
+```python
+import pandas as pd, yaml
+version = 2
+meta  = yaml.safe_load(open(f"Results/metadata_{version}.yaml"))
+simple = pd.read_csv(f"Results/simple_results_{version}.csv")
+print(f"Predicting {meta['target_col']!r} from {meta['numeric_cols']} + {meta['categorical_cols']}")
+```
+
+### Versioning — lockstep across all three files
+
+`_choose_version()` picks the smallest `N ≥ 0` where **none** of the three target files exist inside `Results/`:
+
+- `Results/simple_results_N.csv`
+- `Results/verbose_results_N.csv`
+- `Results/metadata_N.yaml`
+
+`_versioned_filename(name, N)` applies the suffix (base name for `N = 0`, `stem_N.ext` for `N ≥ 1`). The chosen `N` is then applied to **all three** save calls, so the trio always stays aligned:
+
+```
+Results/simple_results.csv   ↔  Results/verbose_results.csv   ↔  Results/metadata.yaml
+Results/simple_results_1.csv ↔  Results/verbose_results_1.csv ↔  Results/metadata_1.yaml
+Results/simple_results_2.csv ↔  Results/verbose_results_2.csv ↔  Results/metadata_2.yaml
+```
+
+Concrete consequences:
+
+| State | Version chosen | Files written |
+|---|---|---|
+| Fresh `Results/` | 0 | `simple_results.csv`, `verbose_results.csv`, `metadata.yaml` |
+| Previous run at 0 | 1 | `_1` suffix across the board |
+| Partial deletion (e.g. `verbose_results_1.csv` gone but `simple_results_1.csv` kept) | 2 | next free — the surviving file still blocks version 1 |
+| Pre‑v6 directory (`simple_results.csv`, `_1`, `_2` in **cwd**, no `Results/`) | 0 | `Results/` starts fresh; cwd files are untouched |
+
+**No file is ever overwritten, and the trio always matches.**
 
 ### `log.txt`
 
-Append‑only. Records each failed model variant with the exception message. All Python warnings are duplicated here via `logging.captureWarnings(True)`.
+Append‑only. Written **relative to the current working directory** — the only output not placed in `Results/`. Records each failed model variant with the exception message. All Python warnings are duplicated here via `logging.captureWarnings(True)`.
 
 ---
 
@@ -498,8 +601,9 @@ Append‑only. Records each failed model variant with the exception message. All
 ### 1. Configuration loading
 
 - `_DEFAULT_CONFIG` provides sane fallbacks (`test_size=0.15`, `random_state=22`, `cv_folds=5`, `scoring='r2'`, empty model toggles).
-- `load_config()` merges user YAML over the defaults section‑by‑section (`data`, `run`, `models`).
+- `load_config()` merges user YAML over the defaults section‑by‑section (`data`, `run`, `models`). An empty `config.yaml` (or one parsing to `None`) is treated as `{}` rather than raising.
 - If `config.yaml` is missing, a warning is printed and defaults are used — **but `numeric_cols` will be empty, so every model is skipped**. Always provide a config file.
+- `CONFIG_PATH` is anchored to the script directory (via `os.path.dirname(os.path.abspath(__file__))`), so `ML_v6.py` finds `config.yaml` next to itself regardless of the current working directory.
 - Module‑level constants (`FILE_PATH`, `TARGET_COL`, `numeric_cols`, `categorical_cols`, `TEST_SIZE`, `RANDOM_STATE`, `CV_FOLDS`, `SCORING`, `RUN_TOGGLES`) are read once at import time.
 
 ### 2. `GridSearchCV` wrapper
@@ -568,9 +672,20 @@ Constructor kwargs containing estimator objects (e.g. `RANSACRegressor(estimator
 
 ### 8. Saving results
 
-- `save_simple_results` writes one row per variant with `Index`, `Model`, `R2_Score`.
-- `save_verbose_results` writes one row per test sample, expanding `y_pred` / `y_test` via `zip`.
-- Both helpers append `_1`, `_2`, … to the base filename until an unused name is found.
+**Directory setup.** At import time the module creates `RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Results')` and calls `os.makedirs(RESULTS_DIR, exist_ok=True)`. Every output path is resolved inside it.
+
+**Versioning helpers.**
+
+- `_versioned_filename(base_filename, version)` — returns `base_filename` for version 0, `stem_N.ext` for `version ≥ 1`.
+- `_choose_version()` — scans forward from 0 and returns the smallest `N` where **none** of `simple_results_N.csv`, `verbose_results_N.csv`, `metadata_N.yaml` exist (each resolved inside `RESULTS_DIR`). The chosen `N` is applied to all three save calls — this is what keeps the trio in lockstep.
+
+**Save functions** (all accept `version=0` and write into `RESULTS_DIR`):
+
+- `save_simple_results(results, version=0, base_filename="simple_results.csv")` — one row per variant with `Index`, `Model`, `R2_Score`.
+- `save_verbose_results(results, version=0, base_filename="verbose_results.csv")` — one row per test sample, expanding `y_pred` / `y_test` via `zip`.
+- `save_metadata(version=0, base_filename="metadata.yaml")` — YAML dump of `{generated_at, target_col, numeric_cols, categorical_cols, file_path, run, models_enabled}` using `yaml.safe_dump(..., sort_keys=False, default_flow_style=False)`.
+
+> In v4, `save_simple_results` and `save_verbose_results` each scanned for their own next‑free version, which could drift apart. That per‑function loop is gone in v5+ — both now take a `version` parameter, and `__main__` computes the version once via `_choose_version()`.
 
 ### 9. Entry point
 
@@ -578,17 +693,19 @@ Constructor kwargs containing estimator objects (e.g. `RANSACRegressor(estimator
 if __name__ == "__main__":
     results = build_results(FILE_PATH)
     if results:
-        save_simple_results(results)
-        save_verbose_results(results)
+        version = _choose_version()
+        save_simple_results(results, version=version)
+        save_verbose_results(results, version=version)
+        save_metadata(version=version)
 ```
 
-If every toggle is `false` (or the data section is invalid), `results` is empty and no CSV is written.
+If every toggle is `false` (or the data section is invalid), `results` is empty and no output file is written (neither CSV nor metadata).
 
 ---
 
 ## Adding a New Model
 
-1. Open `ML_v4.py` and add an entry to `MODEL_REGISTRY`:
+1. Open `ML_v6.py` and add an entry to `MODEL_REGISTRY`:
 
    ```python
    'my_model': {
@@ -618,7 +735,7 @@ Follow the `ENSEMBLE_REGISTRY` shape: `display`, `full_name`, `kind` (`'voting'`
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `WARNING: config.yaml not found — using built-in defaults` | `config.yaml` is missing from the script directory | Place `config.yaml` next to `ML_v4.py`, or set `CONFIG_PATH` to an absolute path. |
+| `WARNING: … config.yaml not found — using built-in defaults` | `config.yaml` is missing from the script directory | Place `config.yaml` next to `ML_v6.py`, or set `CONFIG_PATH` to an absolute path. |
 | Every model prints `Skipping … because numeric_cols is empty` | `data.numeric_cols` is missing, empty, or still `['']` | Fill in at least one numeric column name (no quotes around the whole list — YAML list of strings). |
 | Categorical variants are skipped | `data.categorical_cols` is empty | Add categorical column names, or accept that only variants 1/3/5 will run. |
 | `All toggles false → no CSV produced` | Nothing was enabled in `models` | Set at least one `models.<key>: true`. |
@@ -626,6 +743,7 @@ Follow the `ENSEMBLE_REGISTRY` shape: `display`, `full_name`, `kind` (`'voting'`
 | `KeyError: 'price'` (or your target) | `data.target_col` not present in the CSV, or typo | Check header row; the column name is case‑sensitive. |
 | `train_test_split` errors on `test_size` | `test_size` is outside `(0, 1)` or set to `0`/`1` | Use a fraction strictly between 0 and 1. |
 | `ValueError: n_splits=… cannot be greater than the number of members in each class` | `cv_folds` too large for your dataset size | Lower `cv_folds` (e.g. to 3) or use more data. |
+| Empty `config.yaml` causes no error but every toggle defaults to `false` | `load_config()` treats an empty YAML as `{}` and merges defaults — which have empty `models` | Fill in `models:` toggles as usual. |
 
 ### Model / runtime issues
 
@@ -635,14 +753,20 @@ Follow the `ENSEMBLE_REGISTRY` shape: `display`, `full_name`, `kind` (`'voting'`
 | `ConvergenceWarning` spam in the terminal | SGD, ARD, BayesianRidge often fail to converge | Suppressed by default; full text is in `log.txt`. Increase `max_iter` in the relevant `base_kwargs` if desired. |
 | Grid search is very slow | `n_jobs=-1` uses all cores, but the grid size is huge | Enable fewer families, shrink `param_grid`, lower `cv_folds`, or reduce `test_size` (less training data = faster fits, but noisier test score). |
 | `MemoryError` during poly or categorical GridSearch | High‑degree `PolynomialFeatures` + one‑hot can blow up dimensionality | Disable the `polynomial_gridsearch` variant for that family (turn off grid variants by removing them from `GRID_VARIANTS` or by lowering the family toggle); or reduce `degree` in `_preprocessing_steps`. |
-| Duplicate `simple_results_1.csv`, `_2.csv`, … | Files are never overwritten | Delete old CSVs or accept the versioned names. |
-| `NameError: MyRegressor is not defined` after editing the registry | New estimator not imported | Add the import at the top of `ML_v4.py`. |
+| Duplicate `Results/simple_results_1.csv`, `_2.csv`, … | Files are never overwritten; version is lockstep across the trio | Delete old files in `Results/` or accept the versioned names. |
+| `NameError: MyRegressor is not defined` after editing the registry | New estimator not imported | Add the import at the top of `ML_v6.py`. |
 | Results don't change after editing `config.yaml` | You edited the file *after* launching the script | The config is read once at import time; re‑run the script. |
+| Previous run's `simple_results.csv` in cwd wasn't seen; the new run wrote `Results/simple_results.csv` instead of `_1` | `_choose_version()` scans `Results/`, not cwd | Intentional in v6 — the counter restarts at 0 inside `Results/`. Move old files into `Results/` first if you want them counted. |
+| `log.txt` is written to cwd, not to `Results/` | `logging.basicConfig(filename='log.txt', ...)` is unchanged | Edit to `filename=os.path.join(RESULTS_DIR, 'log.txt')` if you want it next to the result files. |
 
 ---
 
 ## Notes & Known Limitations
 
+- **`log.txt` is still written to cwd, not to `Results/`.** The three result files moved into `Results/` in v6; the log file did not. `logging.basicConfig(filename='log.txt', ...)` resolves relative to the current working directory. If you want all artifacts co‑located, change `filename='log.txt'` to `filename=os.path.join(RESULTS_DIR, 'log.txt')` — the directory exists by the time `logging.basicConfig` runs (its `makedirs` is executed earlier in the module).
+- **Pre‑v6 outputs in cwd are invisible to `_choose_version()`.** Because it scans `Results/`, a pre‑existing `simple_results.csv` in the cwd does not count as "version 0 taken". The first v6 run writes `Results/simple_results.csv` (version 0 inside `Results/`), and the old cwd files are untouched and unshadowed.
+- **Version counter is independent of cwd.** If you want the v6 files to sit next to the v5 files (rather than under `Results/`), delete the `os.makedirs(RESULTS_DIR, ...)` line and the `os.path.join(RESULTS_DIR, ...)` wrappers in `_choose_version` and the three save functions — but then the cwd scan is back, and any number of pre‑v6 files can block the next free version.
+- **Version alignment on a mixed directory.** `_choose_version()` requires **all three** files to be free at a given `N`. A directory that already contains `simple_results.csv`, `simple_results_1.csv`, `simple_results_2.csv` but no `metadata*.yaml` will still jump to version 3 — versions 0/1/2 are each "taken" by a simple/verbose file even though no metadata exists for them. This is intentional: no file is ever overwritten.
 - **Feature labels in output are cosmetic.** In `run_model_variant` / `run_ensemble_variant`, the `features` list uses a hardcoded placeholder name `'Sample_size_scaled'` for the scaled numeric column, and `VARIANT_DESCRIPTION` hardcodes `(x, label, color, batch)` in model names. The *actual* features used are whatever you configured in `numeric_cols` / `categorical_cols`. Adjust those strings if you want readable reports.
 - **CSV is re‑read per variant.** Each variant call does its own `pd.read_csv`. This keeps variants isolated but multiplies I/O cost for large datasets; cache the frame and slice if needed.
 - **`all_features_gridsearch` vs `gridsearch_with_categories`.** The two share the same pipeline and grid; they differ only in the *reported* feature list. If you add "batch" or other identity columns later, diverge the pipelines in `_preprocessing_steps` and `run_model_variant`.
@@ -653,8 +777,3 @@ Follow the `ENSEMBLE_REGISTRY` shape: `display`, `full_name`, `kind` (`'voting'`
 - **No parallelization at the variant level.** Each task runs sequentially; parallelism is confined to `n_jobs=-1` inside `GridSearchCV`.
 - **Toggles only control standalone families.** The `voting` and `stacking` ensembles internally build `ridge`, `dt`, and `knn` sub‑models regardless of whether the standalone `ridge`/`dt`/`knn` toggles are on. The toggles do not affect ensemble composition.
 
----
-
-## License
-
-Specify your license here (e.g. MIT, Apache‑2.0). The code is provided as‑is for benchmarking purposes.
