@@ -1,4 +1,4 @@
-# Breast_Cancer_Wisconsin
+# Breast Cancer Wisconsin
 
 > **⚠️ Scope note — read this first.** The benchmark deliberately uses only two of the nine Wisconsin features. `Mitoses` and `Clump Thickness` are two of the weaker individual predictors. Adding the other seven (`Uniformity of Cell Size`, `Uniformity of Cell Shape`, `Marginal Adhesion`, `Single Epithelial Cell Size`, `Bare Nuclei`, `Bland Chromatin`, `Normal Nucleoli`) would likely lift every family's R² into the 0.85–0.95 range. This project's scope is intentionally narrow — the goal is to test algorithmic differences, not to maximize accuracy. See [Purpose](#purpose) and [Known Limitations](#notes--known-limitations) for details.
 
