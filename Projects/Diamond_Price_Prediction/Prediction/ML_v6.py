@@ -37,6 +37,8 @@ warnings.filterwarnings("ignore", category=ConvergenceWarning)
 warnings.filterwarnings("ignore", category=FitFailedWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 
+RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Results')
+os.makedirs(RESULTS_DIR, exist_ok=True)
 
 
 logging.basicConfig(
@@ -121,7 +123,7 @@ def _choose_version():
     candidates = ('simple_results.csv', 'verbose_results.csv', 'metadata.yaml')
     version = 0
     while True:
-        if not any(os.path.exists(_versioned_filename(name, version))
+        if not any(os.path.exists(os.path.join(RESULTS_DIR, _versioned_filename(name, version)))
                    for name in candidates):
             return version
         version += 1
@@ -137,7 +139,7 @@ def save_simple_results(results, version=0, base_filename="simple_results.csv"):
             'R2_Score': res['score'] if not pd.isna(res['score']) else None
         })
     df = pd.DataFrame(data)
-    filename = _versioned_filename(base_filename, version)
+    filename = os.path.join(RESULTS_DIR, _versioned_filename(base_filename, version))
     df.to_csv(filename, index=False)
     print(f"Simple results saved to {filename}")
 
@@ -171,7 +173,7 @@ def save_verbose_results(results, version=0, base_filename="verbose_results.csv"
                     'Actual': actual,
                 })
     df = pd.DataFrame(rows)
-    filename = _versioned_filename(base_filename, version)
+    filename = os.path.join(RESULTS_DIR, _versioned_filename(base_filename, version))
     df.to_csv(filename, index=False)
     print(f"Verbose results saved to {filename}")
     
@@ -197,7 +199,7 @@ def save_metadata(version=0, base_filename="metadata.yaml"):
         },
         'models_enabled': sorted(k for k, v in RUN_TOGGLES.items() if v),
     }
-    filename = _versioned_filename(base_filename, version)
+    filename = os.path.join(RESULTS_DIR, _versioned_filename(base_filename, version))
     with open(filename, 'w') as f:
         yaml.safe_dump(payload, f, sort_keys=False, default_flow_style=False)
     print(f"Metadata saved to {filename}")
