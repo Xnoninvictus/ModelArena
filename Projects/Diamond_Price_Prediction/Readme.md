@@ -1,11 +1,4 @@
-# Diamond_Price_Prediction
-
-
-A two‑stage pipeline that (1) cleans, encodes, engineers, and scales a diamond pricing dataset, then (2) feeds the cleaned CSV to **ModelArena** (`ML_v6.py`), which sweeps every enabled model family through its variants and writes reproducible artifacts into `Results/`.
-
-> **Note:** this README covers **this project's two stages** — the preprocessing script and how to read the results it feeds into ModelArena. **ModelArena itself (`ML_v6.py`) is documented separately** in its own README — registry, variant system, ensemble system, `config.yaml` reference, adding models, and code walkthrough all live there. This document only touches `ML_v6.py` where this project's pipeline directly interacts with it.
-
----
+# Diamond Price Prediction
 
 ## Table of Contents
 
